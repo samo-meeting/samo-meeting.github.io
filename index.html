@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ระบบประชุมสโมสร</title>
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:17px/1.6 sans-serif;text-align:center}button{font:inherit;padding:10px 20px;margin-top:12px}</style>
+</head>
+<body>
+<div id="m">กำลังเปิดระบบประชุม…</div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyrslJrb8fce0MXXvOduGRn9z3flCa3gun01HwyxEGAxQ7RmSD38zyIhsEOOfpgRohRDA/exec';
+  var old = null;
+  try { old = JSON.parse(localStorage.getItem('meet-page')); } catch (e) {}
+  function show(html) { document.open(); document.write(html); document.close(); }
+  function load() {
+    return fetch(API, { method: 'POST', credentials: 'omit', body: '["","page"]' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok || !r.data.html) throw new Error('page');
+        try { localStorage.setItem('meet-page', JSON.stringify({ html: r.data.html, at: Date.now() })); } catch (e) {}
+        return r.data.html;
+      });
+  }
+  addEventListener('load', function () {
+    if (old && old.html) { if (Date.now() - old.at > 600000) load().catch(function () {}); show(old.html); return; }
+    load().then(show).catch(function () {
+      document.getElementById('m').innerHTML = 'เปิดระบบไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง<br><button onclick="location.reload()">ลองอีกครั้ง</button>';
+    });
+  });
+})();
+</script>
+</body>
+</html>
