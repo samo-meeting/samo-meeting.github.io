@@ -27,7 +27,18 @@
       });
   }
   addEventListener('load', function () {
-    if (old && old.html) { if (Date.now() - old.at > 600000) load().catch(function () {}); show(old.html); return; }
+    if (old && old.html) {
+      var touched = false, was = old.html;
+      show(was);
+      ['pointerdown', 'keydown'].forEach(function (n) { addEventListener(n, function () { touched = true; }, true); });
+      load().then(function (html) {
+        var last = 0; try { last = Number(sessionStorage.getItem('meet-reload')) || 0; } catch (e) {}
+        if (html === was || touched || Date.now() - last < 60000) return;
+        try { sessionStorage.setItem('meet-reload', String(Date.now())); } catch (e) { return; }
+        location.reload();
+      }).catch(function () {});
+      return;
+    }
     load().then(show).catch(function () {
       document.getElementById('m').innerHTML = 'เปิดระบบไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง<br><button onclick="location.reload()">ลองอีกครั้ง</button>';
     });
