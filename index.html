@@ -16,7 +16,8 @@
   window.MEET_API = API;
   try { old = JSON.parse(localStorage.getItem('meet-page')); } catch (e) {}
   if (old && old.api !== API) old = null;
-  function show(html) { document.open(); document.write(html); document.close(); }
+  var LOOK = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&family=Mitr:wght@500&display=swap"><link rel="stylesheet" href="theme.css?v=1">';
+  function show(html) { document.open(); document.write(html.replace(/<script>\s*\{/, function (m) { return LOOK + m; })); document.close(); }
   function load() {
     return fetch(API, { method: 'POST', credentials: 'omit', body: '["","page"]' })
       .then(function (r) { return r.json(); })
