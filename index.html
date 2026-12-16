@@ -16,8 +16,18 @@
   window.MEET_API = API;
   try { old = JSON.parse(localStorage.getItem('meet-page')); } catch (e) {}
   if (old && old.api !== API) old = null;
-  var LOOK = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&family=Mitr:wght@500&display=swap"><link rel="stylesheet" href="theme.css?v=1">';
-  function show(html) { document.open(); document.write(html.replace(/<script>\s*\{/, function (m) { return LOOK + m; })); document.close(); }
+  var LOOK = '<link rel="stylesheet" media="print" onload="this.media=\'all\'" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&family=Mitr:wght@500&display=swap"><link rel="stylesheet" href="theme.css?v=1">';
+  function show(html) {
+    html = html.replace(/<link([^>]*fonts\.googleapis\.com\/css[^>]*)>/g, '<link media="print" onload="this.media=\'all\'"$1>');
+    document.open(); document.write(html.replace(/<script>\s*\{/, function (m) { return LOOK + m; })); document.close();
+    /* เปิดไม่ขึ้นใน 20 วินาที ให้ทางออกแทนที่จะค้างหน้าว่าง */
+    setTimeout(function () {
+      var m = document.getElementById('main'), l = m && document.getElementById('load');
+      if (m && m.textContent.trim() && !(l && /^กำลังโหลด/.test(l.textContent))) return;
+      (l || m || document.body).innerHTML = '<div style="text-align:center;padding:20px"><p>เปิดระบบช้ากว่าปกติ</p><p style="margin-top:12px"><button class="btn go" id="fix">เปิดใหม่</button></p></div>';
+      document.getElementById('fix').onclick = function () { try { localStorage.removeItem('meet-page'); } catch (e) {} location.reload(); };
+    }, 20000);
+  }
   function load() {
     return fetch(API, { method: 'POST', credentials: 'omit', body: '["","page"]' })
       .then(function (r) { return r.json(); })
@@ -31,7 +41,7 @@
     if (old && old.html) {
       var touched = false, was = old.html;
       show(was);
-      ['pointerdown', 'keydown'].forEach(function (n) { addEventListener(n, function () { touched = true; }, true); });
+      ['pointerdown', 'keydown', 'blur'].forEach(function (n) { addEventListener(n, function () { touched = true; }, true); });
       load().then(function (html) {
         var last = 0; try { last = Number(sessionStorage.getItem('meet-reload')) || 0; } catch (e) {}
         if (html === was || touched || Date.now() - last < 60000) return;
