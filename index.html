@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ระบบประชุมสโมสร</title>
-<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:17px/1.6 sans-serif;text-align:center}button{font:inherit;padding:10px 20px;margin-top:12px}</style>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:600 19px/1.6 sans-serif;text-align:center}.first body{background:#2f54ff;color:#fff}button{font:inherit;padding:10px 24px;margin-top:14px;border:0;border-radius:99px;background:#fff;color:#2f54ff}#sp{width:38px;height:38px;margin:0 auto 16px;border:4px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{rotate:360deg}}</style>
 </head>
 <body>
-<div id="m">กำลังเปิดระบบประชุม…</div>
+<div id="m"><div id="sp"></div>กำลังเปิดระบบประชุม…</div>
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbx81Shfyxz4TMeCg-DNHY5BOjyJDvBGbPCngWKO2JeW08P8R_M8Gb5qCiZ4SNmN2VC3yA/exec';
@@ -16,6 +16,8 @@
   window.MEET_API = API;
   try { old = JSON.parse(localStorage.getItem('meet-page')); } catch (e) {}
   if (old && old.api !== API) old = null;
+  /* เปิดครั้งแรกให้เห็นหน้าจอสี ไม่ใช่หน้าขาว */
+  if (!old) document.documentElement.className = 'first';
   var LOOK = '<link rel="stylesheet" media="print" onload="this.media=\'all\'" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400..700&family=Mitr:wght@500&display=swap"><link rel="stylesheet" href="theme.css?v=1">';
   function show(html) {
     html = html.replace(/<link([^>]*fonts\.googleapis\.com\/css[^>]*)>/g, '<link media="print" onload="this.media=\'all\'"$1>');
@@ -28,9 +30,13 @@
       document.getElementById('fix').onclick = function () { try { localStorage.removeItem('meet-page'); } catch (e) {} location.reload(); };
     }, 20000);
   }
+  function get() {
+    var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 25000);
+    return fetch(API, { method: 'POST', credentials: 'omit', body: '["","page"]', signal: c ? c.signal : undefined })
+      .then(function (r) { return r.json(); }).finally(function () { clearTimeout(t); });
+  }
   function load() {
-    return fetch(API, { method: 'POST', credentials: 'omit', body: '["","page"]' })
-      .then(function (r) { return r.json(); })
+    return get().catch(get)
       .then(function (r) {
         if (!r.ok || !r.data.html) throw new Error('page');
         try { localStorage.setItem('meet-page', JSON.stringify({ html: r.data.html, at: Date.now(), api: API })); } catch (e) {}
@@ -39,7 +45,8 @@
   }
   addEventListener('load', function () {
     if (old && old.html) {
-      var touched = false, was = old.html;
+      /* กำลังกลับมาจากหน้า Google ห้ามรีโหลดกลางทาง */
+      var touched = /id_token=/.test(location.hash), was = old.html;
       show(was);
       ['pointerdown', 'keydown', 'blur'].forEach(function (n) { addEventListener(n, function () { touched = true; }, true); });
       load().then(function (html) {
